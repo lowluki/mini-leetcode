@@ -1,0 +1,6 @@
+﻿name,description
+Two Sum,"Given an array of integers nums and an integer target, return the indices of the two numbers that add up to target."
+Reverse Linked List,"Given the head of a singly linked list, reverse the list and return its new head."
+Valid Parentheses,"Given a string containing brackets, determine whether the brackets are correctly matched and properly nested."
+Merge Two Sorted Lists,"Given the heads of two sorted linked lists, merge them into one sorted linked list."
+Binary Search,"Given a sorted array of integers and a target value, return the index of the target or -1 if it is not present."
