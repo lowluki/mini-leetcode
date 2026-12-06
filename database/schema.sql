@@ -16,7 +16,7 @@ CREATE TABLE tasks (
 CREATE TABLE attempts (
     id INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE RESTRICT,
-    difficulty difficulty NOT NULL,
+    difficulty difficulty,
     is_successful BOOLEAN,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
