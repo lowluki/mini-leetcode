@@ -17,7 +17,7 @@ def import_csv(file):
                 for number, task in enumerate(csv_reader, start=1):
                     try:
                         with connection.transaction():
-                            if task["name"].strip() == "" or task["description"].strip() == "":
+                            if task["name"] is None or task["description"] is None or task["name"].strip() == "" or task["description"].strip() == "":
                                 raise ValueError("Task name and description cannot be empty.")
                             normalized_name = task["name"].strip().lower()
                             task_id, already_exists = get_task(connection, task["name"], normalized_name, task["description"])
