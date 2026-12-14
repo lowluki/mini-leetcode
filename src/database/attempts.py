@@ -8,7 +8,8 @@ def get_attempts(connection, task_id):
     with connection.cursor() as cursor:
         cursor.execute(
             """SELECT id, task_id, difficulty, is_successful, created_at FROM attempts 
-            WHERE task_id = %s""",
+            WHERE task_id = %s
+            ORDER BY created_at ASC""",
             (task_id,)
         )
         attempts = cursor.fetchall()

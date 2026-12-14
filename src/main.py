@@ -3,6 +3,11 @@ from src.database.tasks import get_tasks
 from src.database.connection import get_connection
 from src.services.task_service import get_task_details
 from psycopg import OperationalError
+from PySide6.QtWidgets import QApplication
+import sys
+from src.ui.main_window import MainWindow
+
+
 
 # try:
 #     dict_of_info = import_csv("leetcode_tasks.csv")
@@ -26,20 +31,25 @@ from psycopg import OperationalError
 # except OperationalError as e:
 #     print(f"Database error: {e}")
 
-with get_connection() as connection:
-    tasks = get_tasks(connection)
-    print("List of tasks in the database:")
-    for task in tasks:
-        print(f"ID: {task[0]}, Name: {task[1]}, Description: {task[2]}")
-    task_details = get_task_details(connection, 1)
-    if task_details is None:
-        print("Task with ID 1 not found.")
-    else:
-        task, attempts = task_details
-        if not attempts:
-            print("No attempts found for task ID 1.")
-        else:
-            print("List of attempts for task ID 1:")
-            for attempt in attempts:
-                print(f"ID: {attempt[0]}, Task ID: {attempt[1]}, Difficulty: {attempt[2]}, Is Successful: {attempt[3]}, Created At: {attempt[4]}")
+# with get_connection() as connection:
+#     tasks = get_tasks(connection)
+#     print("List of tasks in the database:")
+#     for task in tasks:
+#         print(f"ID: {task[0]}, Name: {task[1]}, Description: {task[2]}")
+#     task_details = get_task_details(connection, 1)
+#     if task_details is None:
+#         print("Task with ID 1 not found.")
+#     else:
+#         task, attempts = task_details
+#         if not attempts:
+#             print("No attempts found for task ID 1.")
+#         else:
+#             print("List of attempts for task ID 1:")
+#             for attempt in attempts:
+#                 print(f"ID: {attempt[0]}, Task ID: {attempt[1]}, Difficulty: {attempt[2]}, Is Successful: {attempt[3]}, Created At: {attempt[4]}")
+
+app = QApplication(sys.argv)
+window = MainWindow()
+window.show()
+sys.exit(app.exec())
         

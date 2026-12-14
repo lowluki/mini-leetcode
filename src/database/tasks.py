@@ -23,7 +23,8 @@ def import_task(connection, name, normalized_name, description):
 def get_tasks(connection):
     with connection.cursor() as cursor:
         cursor.execute(
-            """SELECT id, name, description FROM tasks"""
+            """SELECT id, name, description FROM tasks
+            ORDER BY id ASC"""
         )
         tasks = cursor.fetchall()
     return tasks

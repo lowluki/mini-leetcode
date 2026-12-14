@@ -29,7 +29,7 @@ def import_csv(file):
                             else:
                                 counter_new_task += 1
                     except ValueError as e:
-                        error_info = {"line": number, "error": str(e)}
+                        error_info = {"line": number + 1, "error": str(e)}
                         errors_list.append(error_info)
                 dict_of_import["errors"] = errors_list
                 dict_of_import["counter_already_exists"] = counter_already_exists
