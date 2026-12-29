@@ -2,17 +2,15 @@
 
 The view knows nothing about the backend: it receives data through
 set_tasks() from MainWindow and reports selection via task_selected(task_id).
+Rows are TaskRow widgets; the list scrolls when there are many tasks.
 """
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QScrollArea,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QLabel, QScrollArea, QVBoxLayout, QWidget
+
+from src.ui.widgets.task_row import TaskRow, attempts_label
+
+__all__ = ["SAMPLE_TASKS", "TasksView", "attempts_label"]
 
 # Sample data for the foundation phase (backend integration: phase 3).
 # Tuple format: (id, name, description, attempts_count).
@@ -25,53 +23,8 @@ SAMPLE_TASKS = [
 ]
 
 
-def attempts_label(count: int) -> str:
-    """Return the attempts badge label with correct pluralization."""
-    word = "attempt" if count == 1 else "attempts"
-    return f"↻ {count} {word}"
-
-
-class TaskRow(QFrame):
-    """A single task row: name and description on the left, attempt count on the right."""
-
-    clicked = Signal(int)
-
-    def __init__(self, task_id: int, name: str, description: str, attempts_count: int):
-        super().__init__()
-        self._task_id = task_id
-        self.setObjectName("taskRow")
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-        name_label = QLabel(name)
-        name_label.setObjectName("taskName")
-
-        description_label = QLabel(description or "")
-        description_label.setObjectName("taskDescription")
-        description_label.setWordWrap(True)
-
-        text_layout = QVBoxLayout()
-        text_layout.setSpacing(4)
-        text_layout.addWidget(name_label)
-        text_layout.addWidget(description_label)
-
-        badge = QLabel(attempts_label(attempts_count))
-        badge.setObjectName("attemptsBadge")
-        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 16)
-        layout.addLayout(text_layout, stretch=1)
-        layout.addWidget(badge, alignment=Qt.AlignmentFlag.AlignVCenter)
-
-    def mousePressEvent(self, event):
-        """Clicking anywhere on the row selects the task."""
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.clicked.emit(self._task_id)
-        super().mousePressEvent(event)
-
-
 class TasksView(QWidget):
-    """Task list; emits task_selected(id) when a row is clicked."""
+    """Task list; emits task_selected(id) when a row is clicked or activated."""
 
     task_selected = Signal(int)
 

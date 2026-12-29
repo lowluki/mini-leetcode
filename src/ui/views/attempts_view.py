@@ -4,12 +4,8 @@ The view knows nothing about the backend: it receives data through
 set_task_details() from MainWindow and reports going back via back_requested().
 """
 
-from datetime import datetime
-
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
     QLabel,
     QPushButton,
     QScrollArea,
@@ -17,42 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.ui.theme import FAILURE, SUCCESS, TEXT_SECONDARY
-
-
-def _format_date(value) -> str:
-    """Format an attempt date; accepts a datetime or a ready string."""
-    if isinstance(value, datetime):
-        return value.strftime("%Y-%m-%d %H:%M")
-    return str(value) if value else "—"
-
-
-class AttemptRow(QFrame):
-    """A single attempt row: date, difficulty and status."""
-
-    def __init__(self, difficulty, is_successful, created_at):
-        super().__init__()
-        self.setObjectName("attemptRow")
-
-        date_label = QLabel(_format_date(created_at))
-
-        difficulty_label = QLabel(difficulty if difficulty else "—")
-        difficulty_label.setObjectName("muted")
-
-        if is_successful is True:
-            status_text, status_color = "✓ Success", SUCCESS
-        elif is_successful is False:
-            status_text, status_color = "✗ Failed", FAILURE
-        else:
-            status_text, status_color = "— No status", TEXT_SECONDARY
-        status_label = QLabel(status_text)
-        status_label.setStyleSheet(f"color: {status_color};")
-
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 14, 20, 14)
-        layout.addWidget(date_label, stretch=1)
-        layout.addWidget(difficulty_label, stretch=1)
-        layout.addWidget(status_label)
+from src.ui.widgets.attempt_row import AttemptRow
 
 
 class AttemptsView(QWidget):
@@ -70,10 +31,14 @@ class AttemptsView(QWidget):
 
         self._title_label = QLabel()
         self._title_label.setObjectName("viewTitle")
+        self._title_label.setWordWrap(True)
 
         self._description_label = QLabel()
         self._description_label.setObjectName("taskDescription")
         self._description_label.setWordWrap(True)
+
+        self._summary_label = QLabel()
+        self._summary_label.setObjectName("muted")
 
         self._attempts_layout = QVBoxLayout()
         self._attempts_layout.setSpacing(10)
@@ -85,6 +50,7 @@ class AttemptsView(QWidget):
         content_layout.addWidget(back_button, alignment=Qt.AlignmentFlag.AlignLeft)
         content_layout.addWidget(self._title_label)
         content_layout.addWidget(self._description_label)
+        content_layout.addWidget(self._summary_label)
         content_layout.addLayout(self._attempts_layout)
         content_layout.addStretch(1)
 
@@ -107,6 +73,11 @@ class AttemptsView(QWidget):
         self._title_label.setText(name)
         self._description_label.setText(description or "")
 
+        total = len(attempts)
+        successful = sum(1 for attempt in attempts if attempt[3] is True)
+        noun = "attempt" if total == 1 else "attempts"
+        self._summary_label.setText(f"{total} {noun} · {successful} successful")
+
         while self._attempts_layout.count():
             item = self._attempts_layout.takeAt(0)
             widget = item.widget()
@@ -119,6 +90,8 @@ class AttemptsView(QWidget):
             self._attempts_layout.addWidget(empty)
             return
 
-        for _id, _task_id, difficulty, is_successful, created_at in attempts:
-            row = AttemptRow(difficulty, is_successful, created_at)
+        for number, (_id, _task_id, difficulty, is_successful, created_at) in enumerate(
+            attempts, start=1
+        ):
+            row = AttemptRow(number, difficulty, is_successful, created_at)
             self._attempts_layout.addWidget(row)
