@@ -1,1 +1,1 @@
-"""Widoki aplikacji: lista zadań i historia prób."""
+"""Application views: task list and attempt history."""

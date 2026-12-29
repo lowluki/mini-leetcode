@@ -1,7 +1,7 @@
-"""Widok historii prób wybranego zadania (Attempts View).
+"""Attempt history view for the selected task (Attempts View).
 
-Widok nie zna backendu: dane dostaje metodą set_task_details() od
-MainWindow, a powrót do listy zgłasza sygnałem back_requested().
+The view knows nothing about the backend: it receives data through
+set_task_details() from MainWindow and reports going back via back_requested().
 """
 
 from datetime import datetime
@@ -21,14 +21,14 @@ from src.ui.theme import FAILURE, SUCCESS, TEXT_SECONDARY
 
 
 def _format_date(value) -> str:
-    """Formatuje datę próby; przyjmuje datetime albo gotowy string."""
+    """Format an attempt date; accepts a datetime or a ready string."""
     if isinstance(value, datetime):
         return value.strftime("%Y-%m-%d %H:%M")
     return str(value) if value else "—"
 
 
 class AttemptRow(QFrame):
-    """Pojedynczy wiersz próby: data, trudność i status."""
+    """A single attempt row: date, difficulty and status."""
 
     def __init__(self, difficulty, is_successful, created_at):
         super().__init__()
@@ -40,11 +40,11 @@ class AttemptRow(QFrame):
         difficulty_label.setObjectName("muted")
 
         if is_successful is True:
-            status_text, status_color = "✓ Sukces", SUCCESS
+            status_text, status_color = "✓ Success", SUCCESS
         elif is_successful is False:
-            status_text, status_color = "✗ Porażka", FAILURE
+            status_text, status_color = "✗ Failed", FAILURE
         else:
-            status_text, status_color = "— Brak statusu", TEXT_SECONDARY
+            status_text, status_color = "— No status", TEXT_SECONDARY
         status_label = QLabel(status_text)
         status_label.setStyleSheet(f"color: {status_color};")
 
@@ -56,14 +56,14 @@ class AttemptRow(QFrame):
 
 
 class AttemptsView(QWidget):
-    """Szczegóły zadania i lista jego prób; emituje back_requested()."""
+    """Task details and its attempt list; emits back_requested()."""
 
     back_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        back_button = QPushButton("← Zadania")
+        back_button = QPushButton("← Tasks")
         back_button.setObjectName("backButton")
         back_button.setCursor(Qt.CursorShape.PointingHandCursor)
         back_button.clicked.connect(self.back_requested.emit)
@@ -98,10 +98,10 @@ class AttemptsView(QWidget):
         layout.addWidget(scroll)
 
     def set_task_details(self, task, attempts) -> None:
-        """Wyświetla zadanie i próby.
+        """Display a task and its attempts.
 
-        task: krotka (id, name, description)
-        attempts: lista krotek (id, task_id, difficulty, is_successful, created_at)
+        task: (id, name, description) tuple
+        attempts: list of (id, task_id, difficulty, is_successful, created_at) tuples
         """
         _task_id, name, description = task
         self._title_label.setText(name)
@@ -114,7 +114,7 @@ class AttemptsView(QWidget):
                 widget.deleteLater()
 
         if not attempts:
-            empty = QLabel("Brak prób dla tego zadania.")
+            empty = QLabel("No attempts for this task yet.")
             empty.setObjectName("muted")
             self._attempts_layout.addWidget(empty)
             return

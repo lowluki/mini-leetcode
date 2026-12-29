@@ -1,1 +1,1 @@
-"""Komponenty wielokrotnego użytku (powstaną w fazie 2)."""
+"""Reusable UI components (coming in phase 2)."""

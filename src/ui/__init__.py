@@ -1,1 +1,1 @@
-"""Pakiet interfejsu użytkownika aplikacji Mini LeetCode."""
+"""Mini LeetCode user interface package."""

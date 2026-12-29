@@ -1,7 +1,7 @@
-"""Widok listy zadań (Tasks View).
+"""Task list view (Tasks View).
 
-Widok nie zna backendu: dane dostaje metodą set_tasks() od MainWindow,
-a wybór zadania zgłasza sygnałem task_selected(task_id).
+The view knows nothing about the backend: it receives data through
+set_tasks() from MainWindow and reports selection via task_selected(task_id).
 """
 
 from PySide6.QtCore import Qt, Signal
@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-# Dane testowe na czas fazy fundamentu (integracja z backendem: faza 3).
-# Format krotki: (id, name, description, attempts_count).
+# Sample data for the foundation phase (backend integration: phase 3).
+# Tuple format: (id, name, description, attempts_count).
 SAMPLE_TASKS = [
     (1, "Two Sum", "Find two numbers that add up to target sum.", 3),
     (2, "Reverse Linked List", "Reverse a singly linked list in place.", 2),
@@ -26,18 +26,13 @@ SAMPLE_TASKS = [
 
 
 def attempts_label(count: int) -> str:
-    """Zwraca plakietkę z poprawną polską odmianą słowa „próba”."""
-    if count == 1:
-        word = "próba"
-    elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
-        word = "próby"
-    else:
-        word = "prób"
+    """Return the attempts badge label with correct pluralization."""
+    word = "attempt" if count == 1 else "attempts"
     return f"↻ {count} {word}"
 
 
 class TaskRow(QFrame):
-    """Pojedynczy wiersz zadania: nazwa i opis po lewej, licznik prób po prawej."""
+    """A single task row: name and description on the left, attempt count on the right."""
 
     clicked = Signal(int)
 
@@ -69,14 +64,14 @@ class TaskRow(QFrame):
         layout.addWidget(badge, alignment=Qt.AlignmentFlag.AlignVCenter)
 
     def mousePressEvent(self, event):
-        """Kliknięcie w dowolne miejsce wiersza wybiera zadanie."""
+        """Clicking anywhere on the row selects the task."""
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self._task_id)
         super().mousePressEvent(event)
 
 
 class TasksView(QWidget):
-    """Lista zadań; emituje task_selected(id) po kliknięciu wiersza."""
+    """Task list; emits task_selected(id) when a row is clicked."""
 
     task_selected = Signal(int)
 
@@ -102,8 +97,8 @@ class TasksView(QWidget):
         self.set_tasks(SAMPLE_TASKS)
 
     def set_tasks(self, tasks) -> None:
-        """Wyświetla zadania: lista krotek (id, name, description, attempts_count)."""
-        # Czyścimy poprzednie wiersze.
+        """Display tasks: a list of (id, name, description, attempts_count) tuples."""
+        # Clear the previous rows.
         while self._rows_layout.count():
             item = self._rows_layout.takeAt(0)
             widget = item.widget()
@@ -112,7 +107,7 @@ class TasksView(QWidget):
 
         if not tasks:
             empty = QLabel(
-                "Brak zadań.\nZaimportuj zadania z pliku CSV, aby zacząć."
+                "No tasks yet.\nImport tasks from a CSV file to get started."
             )
             empty.setObjectName("muted")
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)

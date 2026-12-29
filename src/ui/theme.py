@@ -1,10 +1,10 @@
-"""Ciemny motyw aplikacji: stałe kolorów i arkusz stylów QSS.
+"""Dark application theme: color constants and the QSS stylesheet.
 
-Motyw jest celowo prosty i scentralizowany w jednym miejscu, żeby
-wszystkie widoki wyglądały spójnie, a zmiana palety była jedną edycją.
+The theme is deliberately simple and centralized in one place so that
+all views look consistent and changing the palette is a single edit.
 """
 
-# Paleta kolorów (ciemny motyw z turkusowym akcentem).
+# Color palette (dark theme with a teal accent).
 BACKGROUND = "#14181d"
 PANEL = "#1b2129"
 PANEL_HOVER = "#222a35"
@@ -18,7 +18,7 @@ FAILURE = "#f85149"
 
 
 def stylesheet() -> str:
-    """Zwraca arkusz stylów QSS dla całej aplikacji."""
+    """Return the QSS stylesheet for the whole application."""
     return f"""
     QMainWindow, QWidget {{
         background-color: {BACKGROUND};

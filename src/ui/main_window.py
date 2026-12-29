@@ -1,7 +1,7 @@
-"""Główne okno aplikacji: nagłówek i nawigacja między widokami.
+"""Main application window: header and navigation between views.
 
-MainWindow jest jedynym miejscem integracji widoków. W fazie fundamentu
-pracuje na danych testowych; podpięcie backendu nastąpi w fazie 3.
+MainWindow is the single integration point for the views. In the
+foundation phase it works on sample data; backend wiring comes in phase 3.
 """
 
 from datetime import datetime
@@ -22,8 +22,8 @@ from src.ui.theme import stylesheet
 from src.ui.views.attempts_view import AttemptsView
 from src.ui.views.tasks_view import SAMPLE_TASKS, TasksView
 
-# Przykładowa historia prób dla danych testowych (faza 1).
-# Format krotki: (id, task_id, difficulty, is_successful, created_at).
+# Sample attempt history for the sample data (phase 1).
+# Tuple format: (id, task_id, difficulty, is_successful, created_at).
 SAMPLE_ATTEMPTS = {
     1: [
         (1, 1, None, None, datetime(2026, 12, 10, 18, 30)),
@@ -55,7 +55,7 @@ SAMPLE_ATTEMPTS = {
 
 
 class MainWindow(QMainWindow):
-    """Okno główne z nagłówkiem i przełączaniem widoków (QStackedWidget)."""
+    """Main window with a header and view switching (QStackedWidget)."""
 
     import_requested = Signal()
 
@@ -67,13 +67,13 @@ class MainWindow(QMainWindow):
         self.initUI()
 
     def initUI(self):
-        # Nagłówek: tytuł aplikacji i przycisk importu CSV.
+        # Header: application title and the CSV import button.
         title = QLabel("</>  Mini LeetCode")
         title.setObjectName("appTitle")
 
         import_button = QPushButton("Import CSV")
         import_button.setObjectName("accentButton")
-        # Import z GUI powstanie w fazie 2 (agent C); na razie tylko sygnał.
+        # GUI import arrives in phase 2 (agent C); for now just a signal.
         import_button.clicked.connect(self.import_requested.emit)
 
         header_layout = QHBoxLayout()
@@ -86,13 +86,13 @@ class MainWindow(QMainWindow):
         header.setObjectName("header")
         header.setLayout(header_layout)
 
-        # Widoki i nawigacja między nimi.
+        # Views and navigation between them.
         self.tasks_view = TasksView()
         self.attempts_view = AttemptsView()
 
         self.stack = QStackedWidget()
-        self.stack.addWidget(self.tasks_view)      # indeks 0: lista zadań
-        self.stack.addWidget(self.attempts_view)   # indeks 1: historia prób
+        self.stack.addWidget(self.tasks_view)      # index 0: task list
+        self.stack.addWidget(self.attempts_view)   # index 1: attempt history
 
         self.tasks_view.task_selected.connect(self.show_attempts)
         self.attempts_view.back_requested.connect(self.show_tasks)
@@ -106,7 +106,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
     def show_attempts(self, task_id: int) -> None:
-        """Pokazuje historię prób zadania o danym id (dane testowe)."""
+        """Show the attempt history for the given task id (sample data)."""
         task = next(
             ((tid, name, desc) for tid, name, desc, _count in SAMPLE_TASKS
              if tid == task_id),
@@ -118,5 +118,5 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.attempts_view)
 
     def show_tasks(self) -> None:
-        """Wraca do listy zadań."""
+        """Return to the task list."""
         self.stack.setCurrentWidget(self.tasks_view)
