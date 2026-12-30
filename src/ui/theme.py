@@ -98,12 +98,14 @@ def stylesheet(mode: str = DARK) -> str:
     QLabel#taskName {{
         font-size: 16px;
         font-weight: bold;
+        color: {text};
+        background-color: transparent;
     }}
     QLabel#taskDescription, QLabel#muted {{
         color: {text_secondary};
     }}
     QLabel#attemptsBadge {{
-        background-color: {panel};
+        background-color: transparent;
         border: 1px solid {border};
         border-radius: 12px;
         padding: 4px 12px;
@@ -136,10 +138,16 @@ def stylesheet(mode: str = DARK) -> str:
         background-color: {panel};
         border-bottom: 1px solid {border};
     }}
+    /* Task and attempt rows share one bright panel style so both
+       views look identical in either theme. */
     QFrame#taskRow, QFrame#attemptRow {{
         background-color: {panel};
         border: 1px solid {border};
         border-radius: 10px;
+        color: {text};
+    }}
+    QFrame#taskRow QLabel, QFrame#attemptRow QLabel {{
+        background-color: transparent;
     }}
     QFrame#taskRow:hover {{
         background-color: {panel_hover};
@@ -154,7 +162,7 @@ def stylesheet(mode: str = DARK) -> str:
         font-weight: bold;
     }}
     QComboBox#difficultyCombo, QComboBox#statusCombo {{
-        background-color: {panel};
+        background-color: transparent;
         border: 1px solid {text_secondary};
         border-radius: 12px;
         padding: 4px 12px;

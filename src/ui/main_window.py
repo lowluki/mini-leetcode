@@ -7,7 +7,8 @@ No SQL lives in the UI: this module only calls existing backend
 functions and services.
 """
 
-from PySide6.QtCore import QSettings, Signal
+from PySide6.QtCore import QPointF, QSettings, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -114,10 +115,51 @@ class MainWindow(QMainWindow):
         self._update_theme_button()
 
     def _update_theme_button(self) -> None:
-        """Label the theme button with the mode it switches to."""
+        """Label the theme button with the mode it switches to.
+
+        The bulb icon glows yellow in light mode and is switched off
+        (gray) in dark mode.
+        """
         self.theme_button.setText(
             "Light mode" if self.theme_mode == DARK else "Dark mode"
         )
+        self.theme_button.setIcon(self._bulb_icon(lit=self.theme_mode == LIGHT))
+        self.theme_button.setIconSize(QSize(18, 18))
+
+    @staticmethod
+    def _bulb_icon(lit: bool) -> QIcon:
+        """Draw a small light bulb: glowing yellow when lit, gray when off."""
+        pixmap = QPixmap(36, 36)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        center = QPointF(18, 15)
+        if lit:
+            # Soft yellow glow behind the bulb.
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(250, 204, 21, 70))
+            painter.drawEllipse(center, 15, 15)
+            painter.setBrush(QColor("#facc15"))
+            painter.setPen(QPen(QColor("#eab308"), 2))
+        else:
+            painter.setBrush(QColor("#6b7280"))
+            painter.setPen(QPen(QColor("#9aa7b4"), 2))
+        painter.drawEllipse(center, 8, 8)
+        # Bulb base.
+        base = QColor("#eab308") if lit else QColor("#9aa7b4")
+        painter.setPen(QPen(base, 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QPointF(14.5, 26), QPointF(21.5, 26))
+        painter.drawLine(QPointF(15.5, 30), QPointF(20.5, 30))
+        if lit:
+            # Short rays around the glowing bulb.
+            painter.setPen(QPen(QColor("#facc15"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            for x1, y1, x2, y2 in (
+                (18, 1.5, 18, 4.5), (6, 5, 8, 7), (30, 5, 28, 7),
+                (3.5, 15, 6.5, 15), (32.5, 15, 29.5, 15),
+            ):
+                painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        painter.end()
+        return QIcon(pixmap)
 
     # -- Backend integration -------------------------------------------------
 
