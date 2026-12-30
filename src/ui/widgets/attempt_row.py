@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel
 
 # Severity names for the combo editors; the actual colors live in the
@@ -72,12 +72,14 @@ class AttemptRow(QFrame):
         # programmatic setup never looks like a user edit.
         self._set_combo_value(self._difficulty_combo, difficulty)
         self._set_combo_value(self._status_combo, is_successful)
+        self._last_difficulty = self._difficulty_combo.currentData()
+        self._last_status = self._status_combo.currentData()
         self._refresh_severity()
 
-        self._difficulty_combo.currentIndexChanged.connect(
-            self._on_difficulty_changed
-        )
-        self._status_combo.currentIndexChanged.connect(self._on_status_changed)
+        # "activated" fires only for user choices, never for the
+        # programmatic setup above.
+        self._difficulty_combo.activated.connect(self._on_difficulty_activated)
+        self._status_combo.activated.connect(self._on_status_activated)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(20, 14, 20, 14)
@@ -111,12 +113,42 @@ class AttemptRow(QFrame):
         combo.style().polish(combo)
         combo.update()
 
-    def _on_difficulty_changed(self, _index: int) -> None:
-        self._refresh_severity()
-        self.difficulty_changed.emit(
-            self.attempt_id, self._difficulty_combo.currentData()
+    def _on_difficulty_activated(self, _index: int) -> None:
+        value = self._difficulty_combo.currentData()
+        if value == self._last_difficulty:
+            self._difficulty_combo.hidePopup()
+            return
+        self._last_difficulty = value
+        self._defer_edit(
+            self._difficulty_combo,
+            lambda: self.difficulty_changed.emit(self.attempt_id, value),
         )
 
-    def _on_status_changed(self, _index: int) -> None:
-        self._refresh_severity()
-        self.status_changed.emit(self.attempt_id, self._status_combo.currentData())
+    def _on_status_activated(self, _index: int) -> None:
+        value = self._status_combo.currentData()
+        if value == self._last_status:
+            self._status_combo.hidePopup()
+            return
+        self._last_status = value
+        self._defer_edit(
+            self._status_combo,
+            lambda: self.status_changed.emit(self.attempt_id, value),
+        )
+
+    def _defer_edit(self, combo: QComboBox, emit_change) -> None:
+        """Close the popup first, then restyle and report the edit.
+
+        Restyling (style repolish) and the synchronous save triggered
+        by the emitted signal must not run while the combo popup is
+        still closing: on some platforms that interferes with the
+        popup's mouse grab, leaving the list stuck open until the
+        user clicks elsewhere. Deferring to the next event-loop turn
+        lets the popup finish closing first.
+        """
+        combo.hidePopup()
+
+        def finish_edit() -> None:
+            self._refresh_severity()
+            emit_change()
+
+        QTimer.singleShot(0, self, finish_edit)
