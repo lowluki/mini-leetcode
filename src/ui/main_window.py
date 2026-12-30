@@ -7,7 +7,7 @@ No SQL lives in the UI: this module only calls existing backend
 functions and services.
 """
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSettings, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -20,17 +20,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.database.attempts import get_attempts
+from src.database.attempts import edit_attempt, get_attempts
 from src.database.connection import get_connection
 from src.database.tasks import get_tasks
 from src.services.csv_importer import import_csv
 from src.services.task_service import get_task_details
 from src.ui.dialogs.import_dialogs import (
+    ImportErrorDialog,
     ImportResultDialog,
     choose_csv_file,
-    show_import_error,
 )
-from src.ui.theme import stylesheet
+from src.ui.theme import DARK, LIGHT, stylesheet
 from src.ui.views.attempts_view import AttemptsView
 from src.ui.views.tasks_view import TasksView
 
@@ -44,7 +44,11 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Mini LeetCode")
         self.resize(1000, 700)
-        self.setStyleSheet(stylesheet())
+        self.settings = QSettings("MiniLeetCode", "MiniLeetCode")
+        self.theme_mode = self.settings.value("theme/mode", DARK)
+        if self.theme_mode not in (DARK, LIGHT):
+            self.theme_mode = DARK
+        self.setStyleSheet(stylesheet(self.theme_mode))
         self.initUI()
         self.refresh_tasks()
 
@@ -56,6 +60,11 @@ class MainWindow(QMainWindow):
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_tasks)
 
+        self.theme_button = QPushButton()
+        self.theme_button.setToolTip("Switch between light and dark mode")
+        self.theme_button.clicked.connect(self.toggle_theme)
+        self._update_theme_button()
+
         import_button = QPushButton("Import CSV")
         import_button.setObjectName("accentButton")
         import_button.clicked.connect(self.import_tasks)
@@ -65,6 +74,7 @@ class MainWindow(QMainWindow):
         header_layout.addWidget(title)
         header_layout.addStretch(1)
         header_layout.addWidget(refresh_button)
+        header_layout.addWidget(self.theme_button)
         header_layout.addWidget(import_button)
 
         header = QFrame()
@@ -81,6 +91,9 @@ class MainWindow(QMainWindow):
 
         self.tasks_view.task_selected.connect(self.show_attempts)
         self.attempts_view.back_requested.connect(self.show_tasks)
+        self.attempts_view.difficulty_changed.connect(self._edit_difficulty)
+        self.attempts_view.status_changed.connect(self._edit_status)
+        self._current_task_id = None
 
         central = QWidget()
         layout = QVBoxLayout(central)
@@ -90,6 +103,21 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, stretch=1)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Ready")
+
+    # -- Theme ---------------------------------------------------------------
+
+    def toggle_theme(self) -> None:
+        """Switch between the light and dark theme and remember the choice."""
+        self.theme_mode = LIGHT if self.theme_mode == DARK else DARK
+        self.setStyleSheet(stylesheet(self.theme_mode))
+        self.settings.setValue("theme/mode", self.theme_mode)
+        self._update_theme_button()
+
+    def _update_theme_button(self) -> None:
+        """Label the theme button with the mode it switches to."""
+        self.theme_button.setText(
+            "Light mode" if self.theme_mode == DARK else "Dark mode"
+        )
 
     # -- Backend integration -------------------------------------------------
 
@@ -142,8 +170,46 @@ class MainWindow(QMainWindow):
             self.show_tasks()
             return
         task, attempts = details
+        self._current_task_id = task_id
         self.attempts_view.set_task_details(task, attempts)
         self.stack.setCurrentWidget(self.attempts_view)
+
+    def _edit_difficulty(self, attempt_id: int, difficulty) -> None:
+        """Save a difficulty change (None or "easy"/"medium"/"hard")."""
+        self._edit_attempt(attempt_id, difficulty=difficulty)
+
+    def _edit_status(self, attempt_id: int, is_successful) -> None:
+        """Save a status change (None, True or False)."""
+        self._edit_attempt(attempt_id, is_successful=is_successful)
+
+    def _edit_attempt(self, attempt_id: int, **changes) -> None:
+        """Persist one edited attempt field via the backend edit_attempt().
+
+        Only the changed field is passed, so the backend performs a
+        partial update; an explicit None clears the field.
+        """
+        try:
+            with get_connection() as connection:
+                updated = edit_attempt(connection, attempt_id, **changes)
+                connection.commit()
+        except Exception as error:
+            self._show_error(
+                "Could not save the change",
+                f"The attempt could not be updated.\n\n{error}",
+            )
+            if self._current_task_id is not None:
+                self.show_attempts(self._current_task_id)
+            return
+        if not updated:
+            self._show_error(
+                "Attempt not found",
+                "This attempt no longer exists in the database. "
+                "The history will be refreshed.",
+            )
+            if self._current_task_id is not None:
+                self.show_attempts(self._current_task_id)
+            return
+        self.statusBar().showMessage("Attempt updated")
 
     def show_tasks(self) -> None:
         """Return to the task list."""
@@ -158,27 +224,31 @@ class MainWindow(QMainWindow):
         try:
             stats = import_csv(path)
         except FileNotFoundError:
-            show_import_error(self, "The selected CSV file was not found.")
+            self._show_import_error("The selected CSV file was not found.")
             return
         except ValueError as error:
-            show_import_error(self, str(error))
+            self._show_import_error(str(error))
             return
         except Exception as error:  # database errors and anything unexpected
-            show_import_error(
-                self,
-                f"The import failed.\n\n{error}",
-            )
+            self._show_import_error(f"The import failed.\n\n{error}")
             return
-        ImportResultDialog(stats, self).exec()
+        dialog = ImportResultDialog(stats, self)
+        dialog.setStyleSheet(stylesheet(self.theme_mode))
+        dialog.exec()
         self.refresh_tasks()
         self.show_tasks()
 
     # -- Helpers -------------------------------------------------------------
+
+    def _show_import_error(self, message: str) -> None:
+        dialog = ImportErrorDialog(message, self)
+        dialog.setStyleSheet(stylesheet(self.theme_mode))
+        dialog.exec()
 
     def _show_error(self, title: str, message: str) -> None:
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Critical)
         box.setWindowTitle(title)
         box.setText(message)
-        box.setStyleSheet(stylesheet())
+        box.setStyleSheet(stylesheet(self.theme_mode))
         box.exec()
