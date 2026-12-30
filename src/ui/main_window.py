@@ -55,7 +55,7 @@ class MainWindow(QMainWindow):
 
     def initUI(self):
         # Header: application title, refresh and the CSV import button.
-        title = QLabel("</>  Mini LeetCode")
+        title = QLabel("Mini LeetCode")
         title.setObjectName("appTitle")
 
         refresh_button = QPushButton("Refresh")

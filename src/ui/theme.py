@@ -18,7 +18,7 @@ TEXT = "#e6edf3"
 TEXT_SECONDARY = "#9aa7b4"
 SUCCESS = "#3fb950"
 FAILURE = "#f85149"
-WARNING = "#d29922"
+WARNING = "#f0883e"
 
 DARK = "dark"
 LIGHT = "light"
@@ -51,7 +51,7 @@ _PALETTES = {
         "text_secondary": "#59636e",
         "success": "#1a7f37",
         "failure": "#cf222e",
-        "warning": "#9a6700",
+        "warning": "#bc4c00",
         "row_hover_border": "#0f766e",
     },
 }
@@ -161,40 +161,60 @@ def stylesheet(mode: str = DARK) -> str:
         color: {text_secondary};
         font-weight: bold;
     }}
-    QComboBox#difficultyCombo, QComboBox#statusCombo {{
+    /* Attempt editors are pill buttons opening a QMenu; the severity
+       property colors the button and each menu option (easy green,
+       medium orange, hard red, success green, failed red). */
+    QPushButton#difficultyButton, QPushButton#statusButton {{
         background-color: transparent;
         border: 1px solid {text_secondary};
         border-radius: 12px;
         padding: 4px 12px;
         color: {text_secondary};
     }}
-    QComboBox#difficultyCombo:hover, QComboBox#statusCombo:hover {{
+    QPushButton#difficultyButton:hover, QPushButton#statusButton:hover {{
         background-color: {panel_hover};
     }}
-    QComboBox#difficultyCombo::drop-down, QComboBox#statusCombo::drop-down {{
-        border: none;
-        width: 18px;
-    }}
-    QComboBox#difficultyCombo QAbstractItemView,
-    QComboBox#statusCombo QAbstractItemView {{
-        background-color: {panel};
-        border: 1px solid {border};
-        color: {text};
-        selection-background-color: {panel_hover};
-        outline: none;
-    }}
-    QComboBox#difficultyCombo[severity="easy"],
-    QComboBox#statusCombo[severity="success"] {{
+    QPushButton#difficultyButton[severity="easy"],
+    QPushButton#statusButton[severity="success"] {{
         border-color: {success};
         color: {success};
     }}
-    QComboBox#difficultyCombo[severity="medium"] {{
+    QPushButton#difficultyButton[severity="medium"] {{
         border-color: {warning};
         color: {warning};
     }}
-    QComboBox#difficultyCombo[severity="hard"],
-    QComboBox#statusCombo[severity="failed"] {{
+    QPushButton#difficultyButton[severity="hard"],
+    QPushButton#statusButton[severity="failed"] {{
         border-color: {failure};
+        color: {failure};
+    }}
+    QMenu#attemptEditorMenu {{
+        background-color: {panel};
+        border: 1px solid {border};
+        border-radius: 10px;
+        padding: 6px;
+    }}
+    QPushButton#menuOption {{
+        background-color: transparent;
+        border: none;
+        border-radius: 6px;
+        padding: 6px 12px;
+        text-align: left;
+        color: {text_secondary};
+        font-weight: bold;
+    }}
+    QPushButton#menuOption:hover {{
+        background-color: {panel_hover};
+    }}
+    QPushButton#menuOption[severity="easy"],
+    QPushButton#menuOption[severity="success"] {{
+        color: {success};
+    }}
+    QPushButton#menuOption[severity="medium"] {{
+        color: {warning};
+    }}
+    QPushButton#menuOption[severity="hard"],
+    QPushButton#menuOption[severity="failed"] {{
         color: {failure};
     }}
     QPushButton {{
