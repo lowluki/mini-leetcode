@@ -6,6 +6,8 @@ from psycopg import OperationalError
 from PySide6.QtWidgets import QApplication
 import sys
 from src.ui.main_window import MainWindow
+from src.database.attempts import edit_attempt, get_attempts
+
 
 
 
@@ -52,4 +54,12 @@ app = QApplication(sys.argv)
 window = MainWindow()
 window.show()
 sys.exit(app.exec())
-        
+
+# with get_connection() as connection:
+#     attempts = get_attempts(connection, 1)
+
+#     for attempt in attempts:
+#         print(attempt)
+#     edit_attempt(connection, 1, difficulty="medium", is_successful=True)
+#     attempts = get_attempts(connection, 1)
+#     print(attempts)
