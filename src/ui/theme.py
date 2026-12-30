@@ -1,7 +1,10 @@
-"""Dark application theme: color constants and the QSS stylesheet.
+"""Application themes: color palettes and the QSS stylesheet.
 
 The theme is deliberately simple and centralized in one place so that
-all views look consistent and changing the palette is a single edit.
+all views look consistent and changing a palette is a single edit.
+Two modes are available: "dark" (the default) and "light". The module
+level color constants keep the dark palette values for backwards
+compatibility with components that import them directly.
 """
 
 # Color palette (dark theme with a teal accent).
@@ -15,14 +18,69 @@ TEXT = "#e6edf3"
 TEXT_SECONDARY = "#9aa7b4"
 SUCCESS = "#3fb950"
 FAILURE = "#f85149"
+WARNING = "#d29922"
+
+DARK = "dark"
+LIGHT = "light"
+
+_PALETTES = {
+    DARK: {
+        "background": BACKGROUND,
+        "panel": PANEL,
+        "panel_hover": PANEL_HOVER,
+        "border": BORDER,
+        "accent": ACCENT,
+        "accent_hover": ACCENT_DARK,
+        "text": TEXT,
+        "text_secondary": TEXT_SECONDARY,
+        "success": SUCCESS,
+        "failure": FAILURE,
+        "warning": WARNING,
+        "row_hover_border": ACCENT_DARK,
+    },
+    # Light theme: same teal accent family, darkened for contrast
+    # against the light background.
+    LIGHT: {
+        "background": "#f6f8fa",
+        "panel": "#ffffff",
+        "panel_hover": "#eef2f5",
+        "border": "#d0d7de",
+        "accent": "#0f766e",
+        "accent_hover": "#ccfbf1",
+        "text": "#1f2328",
+        "text_secondary": "#59636e",
+        "success": "#1a7f37",
+        "failure": "#cf222e",
+        "warning": "#9a6700",
+        "row_hover_border": "#0f766e",
+    },
+}
 
 
-def stylesheet() -> str:
-    """Return the QSS stylesheet for the whole application."""
+def stylesheet(mode: str = DARK) -> str:
+    """Return the QSS stylesheet for the whole application.
+
+    ``mode`` is "dark" (the default, for backwards compatibility) or
+    "light". Unknown values fall back to the dark theme.
+    """
+    colors = _PALETTES.get(mode, _PALETTES[DARK])
+    background = colors["background"]
+    panel = colors["panel"]
+    panel_hover = colors["panel_hover"]
+    border = colors["border"]
+    accent = colors["accent"]
+    accent_hover = colors["accent_hover"]
+    text = colors["text"]
+    text_secondary = colors["text_secondary"]
+    failure = colors["failure"]
+    success = colors["success"]
+    warning = colors["warning"]
+    row_hover_border = colors["row_hover_border"]
+
     return f"""
-    QMainWindow, QWidget {{
-        background-color: {BACKGROUND};
-        color: {TEXT};
+    QMainWindow, QWidget, QDialog {{
+        background-color: {background};
+        color: {text};
         font-family: "Segoe UI", "DejaVu Sans", sans-serif;
         font-size: 14px;
     }}
@@ -40,63 +98,165 @@ def stylesheet() -> str:
     QLabel#taskName {{
         font-size: 16px;
         font-weight: bold;
+        color: {text};
+        background-color: transparent;
     }}
     QLabel#taskDescription, QLabel#muted {{
-        color: {TEXT_SECONDARY};
+        color: {text_secondary};
     }}
     QLabel#attemptsBadge {{
-        background-color: {PANEL};
-        border: 1px solid {BORDER};
+        background-color: transparent;
+        border: 1px solid {border};
         border-radius: 12px;
         padding: 4px 12px;
-        color: {TEXT};
+        color: {text};
+    }}
+    QLabel#dialogTitle {{
+        font-size: 18px;
+        font-weight: bold;
+    }}
+    QLabel#summaryLabel {{
+        background-color: {panel};
+        border: 1px solid {border};
+        border-radius: 10px;
+        padding: 12px 16px;
+    }}
+    QLabel#errorMessage {{
+        color: {failure};
+    }}
+    QListWidget#errorList {{
+        background-color: {panel};
+        border: 1px solid {border};
+        border-radius: 10px;
+        padding: 8px;
+        color: {text_secondary};
+    }}
+    QListWidget#errorList::item {{
+        padding: 4px 6px;
     }}
     QFrame#header {{
-        background-color: {PANEL};
-        border-bottom: 1px solid {BORDER};
+        background-color: {panel};
+        border-bottom: 1px solid {border};
     }}
+    /* Task and attempt rows share one bright panel style so both
+       views look identical in either theme. */
     QFrame#taskRow, QFrame#attemptRow {{
-        background-color: {PANEL};
-        border: 1px solid {BORDER};
+        background-color: {panel};
+        border: 1px solid {border};
         border-radius: 10px;
+        color: {text};
+    }}
+    QFrame#taskRow QLabel, QFrame#attemptRow QLabel {{
+        background-color: transparent;
     }}
     QFrame#taskRow:hover {{
-        background-color: {PANEL_HOVER};
-        border-color: {ACCENT_DARK};
+        background-color: {panel_hover};
+        border-color: {row_hover_border};
     }}
-    QPushButton#accentButton {{
+    QFrame#taskRow:focus {{
+        background-color: {panel_hover};
+        border: 1px solid {accent};
+    }}
+    QLabel#attemptNumber {{
+        color: {text_secondary};
+        font-weight: bold;
+    }}
+    QComboBox#difficultyCombo, QComboBox#statusCombo {{
         background-color: transparent;
-        color: {ACCENT};
-        border: 1px solid {ACCENT};
+        border: 1px solid {text_secondary};
+        border-radius: 12px;
+        padding: 4px 12px;
+        color: {text_secondary};
+    }}
+    QComboBox#difficultyCombo:hover, QComboBox#statusCombo:hover {{
+        background-color: {panel_hover};
+    }}
+    QComboBox#difficultyCombo::drop-down, QComboBox#statusCombo::drop-down {{
+        border: none;
+        width: 18px;
+    }}
+    QComboBox#difficultyCombo QAbstractItemView,
+    QComboBox#statusCombo QAbstractItemView {{
+        background-color: {panel};
+        border: 1px solid {border};
+        color: {text};
+        selection-background-color: {panel_hover};
+        outline: none;
+    }}
+    QComboBox#difficultyCombo[severity="easy"],
+    QComboBox#statusCombo[severity="success"] {{
+        border-color: {success};
+        color: {success};
+    }}
+    QComboBox#difficultyCombo[severity="medium"] {{
+        border-color: {warning};
+        color: {warning};
+    }}
+    QComboBox#difficultyCombo[severity="hard"],
+    QComboBox#statusCombo[severity="failed"] {{
+        border-color: {failure};
+        color: {failure};
+    }}
+    QPushButton {{
+        background-color: {panel};
+        color: {text};
+        border: 1px solid {border};
+        border-radius: 8px;
+        padding: 8px 16px;
+    }}
+    QPushButton:hover {{
+        background-color: {panel_hover};
+        border-color: {accent};
+    }}
+    QPushButton#accentButton, QPushButton#okButton {{
+        background-color: transparent;
+        color: {accent};
+        border: 1px solid {accent};
         border-radius: 8px;
         padding: 8px 16px;
         font-weight: bold;
     }}
-    QPushButton#accentButton:hover {{
-        background-color: {ACCENT_DARK};
+    QPushButton#accentButton:hover, QPushButton#okButton:hover {{
+        background-color: {accent_hover};
     }}
     QPushButton#backButton {{
         background-color: transparent;
-        color: {ACCENT};
+        color: {accent};
         border: none;
         padding: 4px 0;
         font-size: 15px;
         text-align: left;
     }}
     QPushButton#backButton:hover {{
-        color: {TEXT};
+        color: {text};
+    }}
+    QComboBox {{
+        background-color: {panel};
+        color: {text};
+        border: 1px solid {border};
+        border-radius: 8px;
+        padding: 4px 10px;
+    }}
+    QComboBox:hover {{
+        border-color: {accent};
+    }}
+    QComboBox QAbstractItemView {{
+        background-color: {panel};
+        color: {text};
+        selection-background-color: {accent_hover};
+        selection-color: {text};
     }}
     QScrollArea {{
         border: none;
         background-color: transparent;
     }}
     QScrollBar:vertical {{
-        background-color: {BACKGROUND};
+        background-color: {background};
         width: 10px;
         margin: 0;
     }}
     QScrollBar::handle:vertical {{
-        background-color: {BORDER};
+        background-color: {border};
         border-radius: 5px;
         min-height: 30px;
     }}

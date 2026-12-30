@@ -8,7 +8,6 @@ click and on Enter/Space when focused.
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
-from src.ui.theme import ACCENT, ACCENT_DARK, BORDER, PANEL, PANEL_HOVER
 
 
 def attempts_label(count: int) -> str:
@@ -45,24 +44,6 @@ class TaskRow(QFrame):
         self.setObjectName("taskRow")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setStyleSheet(
-            f"""
-            QFrame#taskRow {{
-                background-color: {PANEL};
-                border: 1px solid {BORDER};
-                border-radius: 10px;
-            }}
-            QFrame#taskRow:hover {{
-                background-color: {PANEL_HOVER};
-                border-color: {ACCENT_DARK};
-            }}
-            QFrame#taskRow:focus {{
-                background-color: {PANEL_HOVER};
-                border: 1px solid {ACCENT};
-            }}
-            """
-        )
-
         name_label = QLabel(name)
         name_label.setObjectName("taskName")
         name_label.setToolTip(name)
