@@ -2,14 +2,32 @@
 
 from datetime import datetime
 
-from PySide6.QtCore import QTimer, Signal
-from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel
+from PySide6.QtCore import QPoint, Signal
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QWidgetAction,
+)
 
-# Severity names for the combo editors; the actual colors live in the
-# theme stylesheet (see QComboBox#difficultyCombo[severity=...] rules in
-# theme.py), so both themes restyle the editors automatically.
-_DIFFICULTY_SEVERITIES = {"easy": "easy", "medium": "medium", "hard": "hard"}
-_STATUS_SEVERITIES = {True: "success", False: "failed"}
+# Editor options as (label, value, severity). The severity names map to
+# colors in the theme stylesheet (see QPushButton#difficultyButton and
+# QPushButton#menuOption rules in theme.py), so both themes restyle the
+# editors and their menus automatically. Difficulty values are the
+# exact lowercase enum values used by the backend.
+_DIFFICULTY_OPTIONS = (
+    ("—", None, "none"),
+    ("easy", "easy", "easy"),
+    ("medium", "medium", "medium"),
+    ("hard", "hard", "hard"),
+)
+_STATUS_OPTIONS = (
+    ("No status", None, "none"),
+    ("Success", True, "success"),
+    ("Failed", False, "failed"),
+)
 
 
 def _format_date(value) -> str:
@@ -19,15 +37,27 @@ def _format_date(value) -> str:
     return str(value) if value else "—"
 
 
+def _option_for(options, value):
+    """Return the (label, value, severity) option matching ``value``."""
+    for option in options:
+        if option[1] == value and type(option[1]) is type(value):
+            return option
+    return options[0]
+
+
 class AttemptRow(QFrame):
     """A single attempt row: number, date, difficulty and status editors.
 
-    Difficulty and status are combo boxes the user can change with the
-    mouse. A user change emits difficulty_changed(attempt_id, difficulty)
-    with difficulty in {None, "easy", "medium", "hard"} (exact lowercase
-    enum values) or status_changed(attempt_id, is_successful) with
-    is_successful in {None, True, False}. Setting the initial values in
-    the constructor never emits a signal.
+    Difficulty and status are buttons opening a QMenu of choices. A
+    menu is used instead of a QComboBox because its popup closes
+    natively and reliably after a choice on every platform (the combo
+    popup could stay stuck open under WSLg), and because menu options
+    can be colored individually. A user change emits
+    difficulty_changed(attempt_id, difficulty) with difficulty in
+    {None, "easy", "medium", "hard"} (exact lowercase enum values) or
+    status_changed(attempt_id, is_successful) with is_successful in
+    {None, True, False}. Setting the initial values in the constructor
+    never emits a signal.
     """
 
     difficulty_changed = Signal(int, object)
@@ -39,116 +69,113 @@ class AttemptRow(QFrame):
         super().__init__(parent)
         self.setObjectName("attemptRow")
         self.attempt_id = attempt_id
+        self._difficulty = _option_for(_DIFFICULTY_OPTIONS, difficulty)[1]
+        self._status = _option_for(_STATUS_OPTIONS, is_successful)[1]
+        self._open_menu = None
 
         number_label = QLabel(f"#{number}")
         number_label.setObjectName("attemptNumber")
 
         date_label = QLabel(_format_date(created_at))
 
-        self._difficulty_combo = QComboBox()
-        self._difficulty_combo.setObjectName("difficultyCombo")
-        self._difficulty_combo.setToolTip("Difficulty")
-        for text, value in (
-            ("—", None),
-            ("easy", "easy"),
-            ("medium", "medium"),
-            ("hard", "hard"),
-        ):
-            self._difficulty_combo.addItem(text, value)
-        self._difficulty_combo.setFixedWidth(120)
+        self._difficulty_button = self._make_editor_button(
+            "difficultyButton", "Difficulty", 120
+        )
+        self._difficulty_button.clicked.connect(self._open_difficulty_menu)
 
-        self._status_combo = QComboBox()
-        self._status_combo.setObjectName("statusCombo")
-        self._status_combo.setToolTip("Status")
-        for text, value in (
-            ("No status", None),
-            ("Success", True),
-            ("Failed", False),
-        ):
-            self._status_combo.addItem(text, value)
-        self._status_combo.setFixedWidth(140)
+        self._status_button = self._make_editor_button(
+            "statusButton", "Status", 140
+        )
+        self._status_button.clicked.connect(self._open_status_menu)
 
-        # Set the initial values before connecting the signals, so that
-        # programmatic setup never looks like a user edit.
-        self._set_combo_value(self._difficulty_combo, difficulty)
-        self._set_combo_value(self._status_combo, is_successful)
-        self._last_difficulty = self._difficulty_combo.currentData()
-        self._last_status = self._status_combo.currentData()
-        self._refresh_severity()
-
-        # "activated" fires only for user choices, never for the
-        # programmatic setup above.
-        self._difficulty_combo.activated.connect(self._on_difficulty_activated)
-        self._status_combo.activated.connect(self._on_status_activated)
+        self._refresh_editors()
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(20, 14, 20, 14)
         layout.setSpacing(16)
         layout.addWidget(number_label)
         layout.addWidget(date_label, stretch=1)
-        layout.addWidget(self._difficulty_combo)
-        layout.addWidget(self._status_combo)
+        layout.addWidget(self._difficulty_button)
+        layout.addWidget(self._status_button)
 
     @staticmethod
-    def _set_combo_value(combo: QComboBox, value) -> None:
-        index = combo.findData(value)
-        combo.setCurrentIndex(index if index >= 0 else 0)
+    def _make_editor_button(object_name: str, tooltip: str, width: int):
+        button = QPushButton()
+        button.setObjectName(object_name)
+        button.setToolTip(tooltip)
+        button.setFixedWidth(width)
+        return button
 
-    def _refresh_severity(self) -> None:
-        """Tag each editor with its severity for the theme stylesheet."""
-        difficulty = self._difficulty_combo.currentData()
-        self._set_severity(
-            self._difficulty_combo, _DIFFICULTY_SEVERITIES.get(difficulty, "none")
+    def _refresh_editors(self) -> None:
+        """Show the current values on the editor buttons, with severity."""
+        self._refresh_button(
+            self._difficulty_button,
+            _option_for(_DIFFICULTY_OPTIONS, self._difficulty),
         )
-        status = self._status_combo.currentData()
-        self._set_severity(
-            self._status_combo, _STATUS_SEVERITIES.get(status, "none")
+        self._refresh_button(
+            self._status_button, _option_for(_STATUS_OPTIONS, self._status)
         )
 
     @staticmethod
-    def _set_severity(combo: QComboBox, severity: str) -> None:
-        combo.setProperty("severity", severity)
+    def _refresh_button(button: QPushButton, option) -> None:
+        label, _value, severity = option
+        button.setText(f"{label}  ▾")
+        button.setProperty("severity", severity)
         # Dynamic property changes need a style repolish to take effect.
-        combo.style().unpolish(combo)
-        combo.style().polish(combo)
-        combo.update()
+        button.style().unpolish(button)
+        button.style().polish(button)
+        button.update()
 
-    def _on_difficulty_activated(self, _index: int) -> None:
-        value = self._difficulty_combo.currentData()
-        if value == self._last_difficulty:
-            self._difficulty_combo.hidePopup()
-            return
-        self._last_difficulty = value
-        self._defer_edit(
-            self._difficulty_combo,
-            lambda: self.difficulty_changed.emit(self.attempt_id, value),
+    def _open_difficulty_menu(self) -> None:
+        self._show_menu(
+            self._difficulty_button, _DIFFICULTY_OPTIONS, self._choose_difficulty
         )
 
-    def _on_status_activated(self, _index: int) -> None:
-        value = self._status_combo.currentData()
-        if value == self._last_status:
-            self._status_combo.hidePopup()
-            return
-        self._last_status = value
-        self._defer_edit(
-            self._status_combo,
-            lambda: self.status_changed.emit(self.attempt_id, value),
-        )
+    def _open_status_menu(self) -> None:
+        self._show_menu(self._status_button, _STATUS_OPTIONS, self._choose_status)
 
-    def _defer_edit(self, combo: QComboBox, emit_change) -> None:
-        """Close the popup first, then restyle and report the edit.
+    def _show_menu(self, button: QPushButton, options, choose) -> None:
+        """Open a menu of colored options below the editor button.
 
-        Restyling (style repolish) and the synchronous save triggered
-        by the emitted signal must not run while the combo popup is
-        still closing: on some platforms that interferes with the
-        popup's mouse grab, leaving the list stuck open until the
-        user clicks elsewhere. Deferring to the next event-loop turn
-        lets the popup finish closing first.
+        Each option is a flat button inside a QWidgetAction, tagged
+        with its severity so the theme stylesheet colors its text
+        (easy green, medium orange, hard red, and so on). Clicking an
+        option closes the menu first and only then reports the choice,
+        so the synchronous save triggered by the signal can never
+        interfere with the menu closing.
         """
-        combo.hidePopup()
+        menu = QMenu(self)
+        menu.setObjectName("attemptEditorMenu")
+        menu.setMinimumWidth(button.width())
+        for label, value, severity in options:
+            option_button = QPushButton(label)
+            option_button.setObjectName("menuOption")
+            option_button.setProperty("severity", severity)
+            option_button.setMinimumWidth(button.width() - 16)
+            option_button.clicked.connect(
+                lambda _checked=False, v=value, m=menu: self._pick(m, choose, v)
+            )
+            action = QWidgetAction(menu)
+            action.setDefaultWidget(option_button)
+            menu.addAction(action)
+        self._open_menu = menu
+        menu.popup(button.mapToGlobal(QPoint(0, button.height())))
 
-        def finish_edit() -> None:
-            self._refresh_severity()
-            emit_change()
+    @staticmethod
+    def _pick(menu: QMenu, choose, value) -> None:
+        menu.close()
+        choose(value)
 
-        QTimer.singleShot(0, self, finish_edit)
+    def _choose_difficulty(self, value) -> None:
+        if value == self._difficulty:
+            return
+        self._difficulty = value
+        self._refresh_editors()
+        self.difficulty_changed.emit(self.attempt_id, value)
+
+    def _choose_status(self, value) -> None:
+        if value == self._status:
+            return
+        self._status = value
+        self._refresh_editors()
+        self.status_changed.emit(self.attempt_id, value)
